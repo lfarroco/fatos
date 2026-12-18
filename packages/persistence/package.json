@@ -1,6 +1,6 @@
 {
 	"name": "@fatos/persistence",
-	"version": "0.0.1",
+	"version": "1.0.0",
 	"description": "Storage adapters and persistence layer for Fatos",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -9,14 +9,6 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"import": "./dist/index.js"
-		},
-		"./postgres": {
-			"types": "./dist/adapters/postgres.d.ts",
-			"import": "./dist/adapters/postgres.js"
-		},
-		"./mongodb": {
-			"types": "./dist/adapters/mongodb.d.ts",
-			"import": "./dist/adapters/mongodb.js"
 		},
 		"./file": {
 			"types": "./dist/adapters/file.d.ts",
@@ -45,8 +37,8 @@
 		"database",
 		"persistence",
 		"storage",
-		"postgres",
-		"mongodb"
+		"indexeddb",
+		"file"
 	],
 	"author": "",
 	"license": "MIT",

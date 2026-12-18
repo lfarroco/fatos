@@ -1,121 +1,62 @@
-# Fatos - Temporal Fact Database
+# Fatos
 
-A full-stack, TypeScript-based temporal fact database system for building time-aware, immutable applications.
+A lightweight, full-stack TypeScript temporal fact database with reactive queries, time travel, and incremental sync.
 
 ## Overview
 
-Fatos stores application state as immutable facts rather than mutable objects. This enables:
+Fatos stores application state as immutable append-only facts (`[eid, attribute, value, tx, op]`) rather than mutable objects. The same zero-dependency core engine runs in the browser and on Node.js.
 
-- **Time-travel debugging** - Inspect state at any point in time
-- **Complete audit trails** - Every change is recorded immutably
-- **Deterministic state reconstruction** - Same input always produces same state
-- **Reactive queries** - Queries that update automatically
-- **Full-stack capabilities** - Works client-side (browser) and server-side (Node.js)
+- **Time travel & diffs** — inspect state at any transaction (`at(tx)`) or timestamp (`atTime(ms)`), and compute exact per-step diffs (`diff(txA, txB)`).
+- **Schema as facts** — `db/ident`, `db/valueType`, `db/cardinality`, `db/unique`, and `db/ref` live in the fact log alongside data.
+- **Querying** — object-criteria `find` with operators (`$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$exists`, `$contains`), sorting/paging, `pull` dot-path ref traversal, and Datalog equi-joins.
+- **Fine-grained reactivity** — access-tracking live queries and typed React hooks (`useQuery`, `useDatalogQuery`, `useEntity`, `useTransaction`, `useSyncedClient`).
+- **Incremental sync & local persistence** — WebSocket catch-up (`afterTx` / `afterTime`) with durable local caches (`FileAdapter`, `IndexedDBAdapter`, `MemoryAdapter`).
 
 ## Packages
 
-- **`@fatos/core`** - Shared database engine (query, indexing, fact storage)
-- **`@fatos/client`** - Browser-based client library
-- **`@fatos/server`** - Node.js server with HTTP/WebSocket APIs
-- **`@fatos/react`** - React hooks and integration
-- **`@fatos/devtools`** - Browser DevTools extension
-- **`@fatos/persistence`** - Storage adapters (PostgreSQL, MongoDB, etc.)
-- **`@fatos/chrome-extension`** - Chrome DevTools integration
-- **`@fatos/schema-designer`** - Visual schema designer with import/export adapters
-- **`@fatos/examples`** - Example applications
-- **`@fatos/app-ops-desk`** - Niche demo #1: audit/operations — fulfillment + inventory with time travel
-- **`@fatos/app-replay`** - Niche demo #2: time-travel debugging — a flow builder with scrub, diff, undo, export
-- **`@fatos/app-liveboard`** - Niche demo #3: realtime collaboration — a multi-client kanban board
+- **`@fatos/core`** — Shared zero-dependency database engine (fact log, EAVT/AEVT/AVET indexes, schema, queries, time travel, live queries)
+- **`@fatos/client`** — Client API and `SyncingClient` (WebSocket incremental sync + durable mirror cache)
+- **`@fatos/react`** — React provider and hooks (`FatosProvider`, `useQuery`, `useDatalogQuery`, `useEntity`, `useTransaction`, `useSyncedClient`)
+- **`@fatos/server`** — Node.js HTTP and WebSocket sync server
+- **`@fatos/persistence`** — Storage adapters (`FileAdapter`, `IndexedDBAdapter`, `MemoryAdapter`)
+- **`@fatos/app-replay`** — Reference demo app: time-travel flow builder with scrub, diff, undo, and snapshot export/import
 
 ## Quick Start
 
 ### Prerequisites
 
 - Node.js 18+
-- npm 9+ (with workspaces support)
+- npm 9+
 
-### Setup
+### Setup & Verification
 
 ```bash
-git clone <repo>
-cd fatos
 npm install
 npm run build
-npx vitest run   # one-shot test pass (npm run test starts vitest in watch mode)
-```
-
-### Development
-
-```bash
-# Watch mode for all packages
-npm run dev
-
-# Build all packages
-npm run build
-
-# Run tests in watch mode (use `npx vitest run` for a one-shot pass)
-npm run test
-
-# Lint and type check
-npm run lint
+npm run test:run
 npm run types
+npm run lint
 ```
 
-### Browser E2E tests
-
-Real-browser tests (Playwright) that boot the demo apps and drive their actual
-UI — see `playwright.config.ts` and `e2e/`.
+### Reference Demo & E2E
 
 ```bash
-# One-time: install the Playwright browser
+# Run the Replay demo app on http://localhost:4175
+npm run client --workspace @fatos/app-replay
+
+# Run Playwright browser E2E tests
 npm run test:e2e:install
-
-# Run the e2e suite (starts the demo app's dev server automatically)
 npm run test:e2e
-```
-
-## Architecture
-
-```
-┌─────────────────────────────────┐
-│  Browser Application (React)    │
-│  ├── @fatos/client              │
-│  ├── @fatos/react               │
-│  └── @fatos/devtools            │
-└─────────────────────────────────┘
-           │ WebSocket/HTTP
-           ↓
-┌─────────────────────────────────┐
-│  Fatos Server (Node.js)         │
-│  ├── @fatos/server              │
-│  ├── @fatos/core                │
-│  └── @fatos/persistence         │
-└─────────────────────────────────┘
-           │
-           ↓
-┌─────────────────────────────────┐
-│  Storage Layer                  │
-│  (PostgreSQL, MongoDB, File)    │
-└─────────────────────────────────┘
 ```
 
 ## Documentation
 
-- [docs/README.md](./docs/README.md) - Package usage guides
-- [docs/client-guide.md](./docs/client-guide.md) - How to use `@fatos/client`
-- [docs/react-guide.md](./docs/react-guide.md) - How to use `@fatos/react`
-- [docs/running-demo-apps.md](./docs/running-demo-apps.md) - How to run the three demo apps
-- [docs/niche-validation.md](./docs/niche-validation.md) - Where Fatos fits (demo-app findings)
-- [docs/niche-gap-tasks.md](./docs/niche-gap-tasks.md) - Task list for the gaps the demos surfaced
-- [docs/framework-vision.md](./docs/framework-vision.md) - Framework direction: Django-style data framework, temporal admin, Postgres backend
-- [PLAN.md](./PLAN.md) - Detailed project plan and design decisions
-- [tasks.md](./tasks.md) - Work items for the framework direction and open gaps
-
-## Contributing
-
-Early stage - features and APIs are subject to change.
+- [docs/README.md](./docs/README.md) — Documentation index
+- [docs/client-guide.md](./docs/client-guide.md) — Using `@fatos/client`
+- [docs/react-guide.md](./docs/react-guide.md) — Using `@fatos/react`
+- [docs/sync-strategies.md](./docs/sync-strategies.md) — Client-server sync protocol and durable caches
+- [docs/design/README.md](./docs/design/README.md) — Core API & architecture design series
 
 ## License
 
 MIT — see [LICENSE](./LICENSE).
-

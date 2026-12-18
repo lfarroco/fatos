@@ -36,7 +36,7 @@ import {
 	type TransactionRecord
 } from '@fatos/core';
 
-export const version = '0.0.1';
+export const version = '1.0.0';
 
 export type EntityState = Record<string, unknown> & { id: EntityId };
 export type Unsubscribe = () => void;

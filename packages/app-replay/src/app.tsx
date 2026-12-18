@@ -13,7 +13,6 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, PointerEvent as ReactPointerEvent, ReactElement } from 'react';
-import { installSnapshotPublisher } from '@fatos/devtools';
 import { serializeValue, type EntityId } from '@fatos/core';
 import { FatosProvider, useTransaction } from '@fatos/react';
 import type { FatosClient } from '@fatos/client';
@@ -388,11 +387,6 @@ function Board({ board, onReplace }: { board: FatosClient; onReplace: (next: Fat
 
 export function App(): ReactElement {
 	const [board, setBoard] = useState<FatosClient>(() => createBoard());
-
-	useEffect(() => {
-		const publisher = installSnapshotPublisher(board);
-		return () => publisher.dispose();
-	}, [board]);
 
 	return (
 		<FatosProvider client={board}>

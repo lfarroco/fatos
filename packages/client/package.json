@@ -1,6 +1,6 @@
 {
 	"name": "@fatos/client",
-	"version": "0.0.1",
+	"version": "1.0.0",
 	"description": "Browser client for Fatos temporal fact database",
 	"type": "module",
 	"main": "./dist/index.js",

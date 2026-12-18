@@ -183,6 +183,36 @@ describe('@fatos/react', () => {
 		expect(renderCount).toBe(2);
 	});
 
+	it('useQuery(criteria, { asOf }) reads historical state and stays stable across later writes', () => {
+		const client = createClient();
+		client.add(1, 'item/status', 'draft');
+		client.set(1, 'item/status', 'published');
+
+		const snapshots: EntityState[][] = [];
+		let renderCount = 0;
+		function Probe({ asOf }: { asOf?: number | null }) {
+			renderCount += 1;
+			const items = useQuery({ 'item/status': { $exists: true } }, { asOf });
+			snapshots.push(items);
+			return createElement('div', null, String(items[0]?.['item/status'] ?? 'none'));
+		}
+
+		const renderer = render(createElement(FatosProvider, { client }, createElement(Probe, { asOf: 1 })));
+		expect(renderCount).toBe(1);
+		expect(snapshots[0]).toEqual([{ id: 1, 'item/status': 'draft' }]);
+
+		act(() => {
+			client.set(1, 'item/status', 'archived');
+		});
+		expect(renderCount).toBe(1);
+
+		act(() => {
+			renderer.update(createElement(FatosProvider, { client }, createElement(Probe, { asOf: null })));
+		});
+		expect(renderCount).toBe(2);
+		expect(snapshots[1]).toEqual([{ id: 1, 'item/status': 'archived' }]);
+	});
+
 	it('useDatalogQuery memoizes rows across unrelated writes', () => {
 		const client = createClient();
 		client.add(1, 'user/role', 'admin');
@@ -242,13 +272,43 @@ describe('@fatos/react', () => {
 		expect(renderCount).toBe(1);
 		expect(snapshots[0]).toBe(initial);
 
-		// A write to the watched entity produces a fresh snapshot.
 		act(() => {
 			client.add(1, 'user/age', 30);
 		});
 		expect(renderCount).toBe(2);
 		expect(snapshots[1]).not.toBe(initial);
 		expect(snapshots[1]).toEqual({ id: 1, 'user/name': 'Alice', 'user/age': 30 });
+	});
+
+	it('useEntity handles missing entities, retractions, and changing eid props', () => {
+		const client = createClient();
+		client.add(1, 'user/name', 'Alice');
+		client.add(2, 'user/name', 'Bob');
+
+		const snapshots: (EntityState | null)[] = [];
+		function Probe({ eid }: { eid: number }) {
+			const entity = useEntity(eid);
+			snapshots.push(entity);
+			return createElement('div', null, String(entity?.['user/name'] ?? 'none'));
+		}
+
+		const renderer = render(createElement(FatosProvider, { client }, createElement(Probe, { eid: 99 })));
+		expect(snapshots[0]).toBeNull();
+
+		act(() => {
+			renderer.update(createElement(FatosProvider, { client }, createElement(Probe, { eid: 1 })));
+		});
+		expect(snapshots.at(-1)).toEqual({ id: 1, 'user/name': 'Alice' });
+
+		act(() => {
+			client.retract(1, 'user/name', 'Alice');
+		});
+		expect(snapshots.at(-1)).toBeNull();
+
+		act(() => {
+			renderer.update(createElement(FatosProvider, { client }, createElement(Probe, { eid: 2 })));
+		});
+		expect(snapshots.at(-1)).toEqual({ id: 2, 'user/name': 'Bob' });
 	});
 
 	it('useTransaction returns the memoized transaction history', () => {
@@ -371,11 +431,62 @@ describe('useSyncedClient', () => {
 		});
 		expect(snapshots.at(-1)).toBe('synced:client:sync');
 
-		// unmount stops the sync client
 		act(() => {
 			renderer.unmount();
 		});
 		expect(fakeSocket?.readyState).toBe(3);
+	});
+
+	it('surfaces errors and updates client reference on full snapshot replacement', () => {
+		let fakeSocket: FakeSyncSocket | null = null;
+		const seenClients: unknown[] = [];
+		let lastError: Error | null = null;
+
+		function Probe() {
+			const { client, error } = useSyncedClient('ws://test/ws', {
+				createSocket: () => {
+					fakeSocket = new FakeSyncSocket();
+					return fakeSocket;
+				},
+				fetch: (async () => {
+					throw new Error('not used in this test');
+				}) as unknown as typeof fetch
+			});
+			if (client !== null && seenClients.at(-1) !== client) {
+				seenClients.push(client);
+			}
+			lastError = error;
+			return null;
+		}
+
+		const renderer = render(createElement(Probe));
+		expect(seenClients).toHaveLength(1);
+
+		act(() => {
+			fakeSocket?.open();
+		});
+		const syncMessage = JSON.parse(fakeSocket?.sent[0] ?? '') as { id: string };
+		act(() => {
+			fakeSocket?.message(
+				syncJson({
+					type: 'snapshot',
+					id: syncMessage.id,
+					facts: [[1, 'item/name', 'Widget', 1, 'add']],
+					transactions: [[1, 1000, {}]]
+				})
+			);
+			fakeSocket?.message(syncJson({ type: 'synced', id: syncMessage.id }));
+		});
+		expect(seenClients).toHaveLength(2);
+
+		act(() => {
+			fakeSocket?.message('not-valid-json');
+		});
+		expect(lastError).toBeInstanceOf(Error);
+
+		act(() => {
+			renderer.unmount();
+		});
 	});
 });
 

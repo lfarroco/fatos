@@ -31,7 +31,7 @@ import {
 	type TransactionRecord
 } from '@fatos/core';
 
-export const version = '0.0.1';
+export const version = '1.0.0';
 
 /**
  * Catch-up facts per `facts` frame when streaming a `sync` full-log pull

@@ -9,7 +9,7 @@
  * - Query engine (Datalog-style)
  */
 
-export const version = '0.0.1';
+export const version = '1.0.0';
 
 export type FactOperation = 'add' | 'retract';
 export type EntityId = number | string;

@@ -1,6 +1,6 @@
 {
 	"name": "@fatos/react",
-	"version": "0.0.1",
+	"version": "1.0.0",
 	"description": "React integration for Fatos temporal fact database",
 	"type": "module",
 	"main": "./dist/index.js",

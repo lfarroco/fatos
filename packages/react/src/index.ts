@@ -38,7 +38,7 @@ import {
 	type TransactionRecord
 } from '@fatos/client';
 
-export const version = '0.0.1';
+export const version = '1.0.0';
 
 const FatosClientContext = createContext<FatosClient | null>(null);
 
@@ -135,11 +135,15 @@ function useLiveValue<T>(deps: readonly unknown[], createLive: () => LiveResult<
 	return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
+export type UseQueryOptions = FindOptions & {
+	asOf?: number | null;
+};
+
 export function useQuery<T>(selector: (db: FatosClient) => T): T;
-export function useQuery(criteria: Record<string, unknown>, options?: FindOptions): EntityState[];
+export function useQuery(criteria: Record<string, unknown>, options?: UseQueryOptions): EntityState[];
 export function useQuery<T>(
 	input: ((db: FatosClient) => T) | Record<string, unknown>,
-	options?: FindOptions
+	options?: UseQueryOptions
 ): T | EntityState[] {
 	if (typeof input === 'function') {
 		return useQuerySelector(input);
@@ -163,17 +167,24 @@ function useQuerySelector<T>(selector: (db: FatosClient) => T): T {
 	return useLiveValue([], () => client.live(() => selectorRef.current(client)));
 }
 
-function useQueryCriteria(criteria: Record<string, unknown>, options?: FindOptions): EntityState[] {
-	const client = useFatosClient();
-	const criteriaKey = JSON.stringify(criteria);
-	const optionsKey = JSON.stringify(options ?? null);
+function toFindOptions(options?: UseQueryOptions): FindOptions | undefined {
+	if (!options) {
+		return undefined;
+	}
+	const { asOf, ...rest } = options;
+	if (asOf !== undefined && asOf !== null) {
+		return { ...rest, tx: asOf };
+	}
+	return rest;
+}
 
-	// The criteria-form `client.live(criteria)` cannot carry options, so use
-	// the access-tracking selector form: `find` records the criteria
-	// attributes and the orderBy/select reads happen through the tracked
-	// entity proxies, keeping the AEVT-narrowed live dependencies intact
-	// (a write to a sort key still wakes the handle).
-	return useLiveValue([criteriaKey, optionsKey], () => client.live(() => client.find(criteria, options)));
+function useQueryCriteria(criteria: Record<string, unknown>, options?: UseQueryOptions): EntityState[] {
+	const client = useFatosClient();
+	const findOptions = toFindOptions(options);
+	const criteriaKey = JSON.stringify(criteria);
+	const optionsKey = JSON.stringify(findOptions ?? null);
+
+	return useLiveValue([criteriaKey, optionsKey], () => client.live(() => client.find(criteria, findOptions)));
 }
 
 export function useDatalogQuery(spec: QuerySpec): QueryTerm[][] {

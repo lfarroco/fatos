@@ -1,7 +1,7 @@
 {
 	"name": "@fatos/app-replay",
-	"version": "0.0.1",
-	"description": "Niche validation app #2: time-travel debugging — a flow builder with scrub, diff, undo, export/import",
+	"version": "1.0.0",
+	"description": "Reference demo app: time-travel flow builder with scrub, diff, undo, and export/import",
 	"private": true,
 	"type": "module",
 	"scripts": {
@@ -14,7 +14,6 @@
 	"dependencies": {
 		"@fatos/client": "file:../client",
 		"@fatos/core": "file:../core",
-		"@fatos/devtools": "file:../devtools",
 		"@fatos/react": "file:../react",
 		"react": "^18.2.0",
 		"react-dom": "^18.2.0"

@@ -1,6 +1,6 @@
 {
 	"name": "fatos",
-	"version": "0.0.1",
+	"version": "1.0.0",
 	"description": "Temporal fact database system for client and server applications",
 	"private": true,
 	"type": "module",
@@ -8,12 +8,12 @@
 		"packages/*"
 	],
 	"scripts": {
-		"build": "npm run build --workspaces",
+		"build": "npm run build -w @fatos/core && npm run build -w @fatos/persistence && npm run build -w @fatos/client && npm run build -w @fatos/react && npm run build -w @fatos/server && npm run build -w @fatos/app-replay",
 		"dev": "npm run dev --workspaces",
 		"test": "npm run test --workspaces",
+		"test:run": "vitest run",
 		"lint": "npm run lint --workspaces",
 		"types": "npm run types --workspaces",
-		"schema-designer:run": "npm run preview --workspace @fatos/schema-designer",
 		"test:e2e": "playwright test",
 		"test:e2e:install": "playwright install chromium"
 	},

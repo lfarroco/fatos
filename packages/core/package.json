@@ -1,6 +1,6 @@
 {
 	"name": "@fatos/core",
-	"version": "0.0.1",
+	"version": "1.0.0",
 	"description": "Core temporal database engine with fact storage, transactions, and query engine",
 	"type": "module",
 	"main": "./dist/index.js",

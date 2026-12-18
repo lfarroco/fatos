@@ -1,15 +1,9 @@
-/**
- * Persistence layer tests — package exports and adapter contract surface.
- */
-
 import { describe, it, expect } from 'vitest';
 import {
 	version,
 	FileAdapter,
 	IndexedDBAdapter,
-	MemoryAdapter,
-	MongoAdapter,
-	PostgresAdapter
+	MemoryAdapter
 } from './index';
 
 describe('@fatos/persistence', () => {
@@ -20,8 +14,6 @@ describe('@fatos/persistence', () => {
 	it('exports every adapter with the StorageAdapter shape (load/save/close)', () => {
 		const adapters: unknown[] = [
 			new FileAdapter('/tmp/fatos-test.json'),
-			new PostgresAdapter({ query: async () => ({ rows: [] }) }),
-			new MongoAdapter({ findOne: async () => null, replaceOne: async () => undefined }),
 			new IndexedDBAdapter(),
 			new MemoryAdapter()
 		];
